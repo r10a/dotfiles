@@ -19,6 +19,28 @@ opt.smartcase = true
 
 -- Clipboard
 opt.clipboard = "unnamedplus"
+-- Remote with no X display: copy via OSC 52 so the local terminal (or herdr's relay) sets
+-- the host clipboard. Nvim's built-in fallback needs $SSH_TTY, which herdr panes lack.
+-- Paste returns the last yank, since most terminals ignore OSC 52 read requests.
+if vim.env.SSH_CONNECTION and not vim.env.DISPLAY then
+    local osc52 = require("vim.ui.clipboard.osc52")
+    local last = { {}, "v" }
+    local function copy(reg)
+        local send = osc52.copy(reg)
+        return function(lines, regtype)
+            last = { lines, regtype }
+            send(lines, regtype)
+        end
+    end
+    local function paste()
+        return last
+    end
+    vim.g.clipboard = {
+        name = "OSC 52",
+        copy = { ["+"] = copy("+"), ["*"] = copy("*") },
+        paste = { ["+"] = paste, ["*"] = paste },
+    }
+end
 
 -- Mouse
 opt.mouse = "a"
