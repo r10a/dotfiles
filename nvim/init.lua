@@ -19,10 +19,11 @@ opt.smartcase = true
 
 -- Clipboard
 opt.clipboard = "unnamedplus"
--- Remote with no X display: copy via OSC 52 so the local terminal (or herdr's relay) sets
--- the host clipboard. Nvim's built-in fallback needs $SSH_TTY, which herdr panes lack.
+-- Headless Linux box: copy via OSC 52 so the terminal (or the herdr/Rex relay) sets the
+-- local clipboard. Nvim only auto-enables OSC 52 when 'clipboard' is empty, and keying
+-- on SSH vars misses herdr and Rex panes, which have no $SSH_TTY or $SSH_CONNECTION.
 -- Paste returns the last yank, since most terminals ignore OSC 52 read requests.
-if vim.env.SSH_CONNECTION and not vim.env.DISPLAY then
+if vim.fn.has("mac") == 0 and not vim.env.DISPLAY and not vim.env.WAYLAND_DISPLAY then
     local osc52 = require("vim.ui.clipboard.osc52")
     local last = { {}, "v" }
     local function copy(reg)
